@@ -2,7 +2,7 @@
 
 ## Overview
 
-A multilingual healthcare chatbot web application built with Flask that provides general health information to users. The application features a conversational interface with support for English, Spanish, French, and German languages. The chatbot integrates with the Perplexity API to provide AI-powered responses to healthcare-related queries while maintaining appropriate disclaimers about the limitations of automated medical advice.
+A multilingual healthcare chatbot web application built with Flask that provides general health information to users. The application features a conversational interface with support for English, Spanish, French, and German languages. The chatbot integrates with Google Gemini API to provide AI-powered responses to healthcare-related queries while maintaining appropriate disclaimers about the limitations of automated medical advice.
 
 ## User Preferences
 
@@ -39,7 +39,7 @@ Uses external AI service integration with proper abstraction:
 ## External Dependencies
 
 ### Third-party APIs
-- **Perplexity API**: Primary AI service for generating healthcare-related responses
+- **Google Gemini API**: Primary AI service for generating healthcare-related responses using gemini-2.5-flash model
 - **Environment configuration**: API key management through system environment variables
 
 ### Frontend Libraries
@@ -49,10 +49,10 @@ Uses external AI service integration with proper abstraction:
 ### Backend Dependencies
 - **Flask**: Core web framework for Python
 - **Flask-CORS**: Cross-origin resource sharing support
-- **Requests**: HTTP library for external API calls
+- **Google GenAI**: Google's official library for Gemini API integration
 - **Standard Python libraries**: os, json for configuration and data handling
 
 ### Deployment Requirements
-- **Environment variables**: PERPLEXITY_API_KEY must be configured
+- **Environment variables**: GEMINI_API_KEY must be configured
 - **Static file serving**: Flask serves CSS and JavaScript assets
 - **Template rendering**: Jinja2 templating for HTML generation
