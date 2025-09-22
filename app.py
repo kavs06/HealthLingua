@@ -1,14 +1,20 @@
 from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
-import requests
 import os
 import json
+from google import genai
+from google.genai import types
 
 app = Flask(__name__)
 CORS(app)
 
-# Get Perplexity API key from environment
-PERPLEXITY_API_KEY = os.getenv('PERPLEXITY_API_KEY')
+# Get Gemini API key from environment - Blueprint integration comment
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
+
+# Initialize Gemini client
+gemini_client = None
+if GEMINI_API_KEY:
+    gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 
 # Multi-language support
 LANGUAGES = {
@@ -51,7 +57,7 @@ def chat():
         if not user_message:
             return jsonify({'error': 'No message provided'}), 400
         
-        if not PERPLEXITY_API_KEY:
+        if not GEMINI_API_KEY or not gemini_client:
             # Demo mode - provide sample healthcare responses
             return get_demo_response(user_message, language)
         
@@ -61,30 +67,21 @@ def chat():
         Be empathetic and understanding. If asked about emergencies, always direct users to seek immediate medical attention.
         Respond in {language if language in ['en', 'es', 'fr', 'de'] else 'en'} language."""
         
-        # Call Perplexity API
-        response = requests.post(
-            'https://api.perplexity.ai/chat/completions',
-            headers={
-                'Authorization': f'Bearer {PERPLEXITY_API_KEY}',
-                'Content-Type': 'application/json'
-            },
-            json={
-                'model': 'llama-3.1-sonar-small-128k-online',
-                'messages': [
-                    {'role': 'system', 'content': system_prompt},
-                    {'role': 'user', 'content': user_message}
-                ],
-                'temperature': 0.7,
-                'max_tokens': 300,
-                'stream': False
-            }
-        )
-        
-        if response.status_code == 200:
-            ai_response = response.json()
-            message = ai_response['choices'][0]['message']['content']
-            return jsonify({'message': message})
-        else:
+        # Call Gemini API
+        try:
+            response = gemini_client.models.generate_content(
+                model="gemini-2.5-flash",
+                contents=[
+                    types.Content(role="user", parts=[types.Part(text=f"{system_prompt}\n\nUser question: {user_message}")])
+                ]
+            )
+            
+            if response.text:
+                return jsonify({'message': response.text})
+            else:
+                error_msg = LANGUAGES.get(language, LANGUAGES['en'])['error']
+                return jsonify({'message': error_msg}), 500
+        except Exception as e:
             error_msg = LANGUAGES.get(language, LANGUAGES['en'])['error']
             return jsonify({'message': error_msg}), 500
             
@@ -125,10 +122,10 @@ def get_demo_response(user_message, language):
         }
     else:
         responses = {
-            'en': "Thank you for your question. For personalized medical advice, I recommend consulting with a healthcare professional. This is a demo response - for full AI-powered responses, a Perplexity API key is needed.",
-            'es': "Gracias por su pregunta. Para consejos médicos personalizados, recomiendo consultar con un profesional de la salud. Esta es una respuesta de demostración - para respuestas completas impulsadas por IA, se necesita una clave API de Perplexity.",
-            'fr': "Merci pour votre question. Pour des conseils médicaux personnalisés, je recommande de consulter un professionnel de la santé. Ceci est une réponse de démonstration - pour des réponses complètes alimentées par l'IA, une clé API Perplexity est nécessaire.",
-            'de': "Vielen Dank für Ihre Frage. Für personalisierte medizinische Beratung empfehle ich, sich an einen Gesundheitsexperten zu wenden. Dies ist eine Demo-Antwort - für vollständige KI-gestützte Antworten ist ein Perplexity API-Schlüssel erforderlich."
+            'en': "Thank you for your question. For personalized medical advice, I recommend consulting with a healthcare professional. This is a demo response - for full AI-powered responses, a Gemini API key is needed.",
+            'es': "Gracias por su pregunta. Para consejos médicos personalizados, recomiendo consultar con un profesional de la salud. Esta es una respuesta de demostración - para respuestas completas impulsadas por IA, se necesita una clave API de Gemini.",
+            'fr': "Merci pour votre question. Pour des conseils médicaux personnalisés, je recommande de consulter un professionnel de la santé. Ceci est une réponse de démonstration - pour des réponses complètes alimentées par l'IA, une clé API Gemini est nécessaire.",
+            'de': "Vielen Dank für Ihre Frage. Für personalisierte medizinische Beratung empfehle ich, sich an einen Gesundheitsexperten zu wenden. Dies ist eine Demo-Antwort - für vollständige KI-gestützte Antworten ist ein Gemini API-Schlüssel erforderlich."
         }
     
     return jsonify({'message': responses.get(language, responses['en'])})

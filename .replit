@@ -1,7 +1,7 @@
 modules = ["python-3.11"]
 [agent]
 expertMode = true
-integrations = ["perplexity_v0:1.0.0"]
+integrations = ["perplexity_v0:1.0.0", "python_gemini:1.0.0"]
 
 [nix]
 channel = "stable-25_05"
