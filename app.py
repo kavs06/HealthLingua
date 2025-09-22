@@ -52,7 +52,8 @@ def chat():
             return jsonify({'error': 'No message provided'}), 400
         
         if not PERPLEXITY_API_KEY:
-            return jsonify({'error': 'API key not configured'}), 500
+            # Demo mode - provide sample healthcare responses
+            return get_demo_response(user_message, language)
         
         # Prepare the system prompt for healthcare context
         system_prompt = f"""You are a helpful healthcare assistant chatbot. Provide supportive, informative responses about general health topics, symptoms, and wellness advice. 
@@ -95,6 +96,42 @@ def chat():
 @app.route('/api/languages')
 def get_languages():
     return jsonify(list(LANGUAGES.keys()))
+
+def get_demo_response(user_message, language):
+    """Provide demo healthcare responses when API key is not available"""
+    user_message_lower = user_message.lower()
+    
+    # Demo healthcare responses
+    if any(word in user_message_lower for word in ['headache', 'head', 'pain']):
+        responses = {
+            'en': "For headaches, try resting in a quiet, dark room and staying hydrated. If headaches persist or are severe, please consult a healthcare professional.",
+            'es': "Para dolores de cabeza, descanse en una habitación silenciosa y oscura y manténgase hidratado. Si los dolores de cabeza persisten o son severos, consulte a un profesional de la salud.",
+            'fr': "Pour les maux de tête, reposez-vous dans une pièce calme et sombre et restez hydraté. Si les maux de tête persistent ou sont sévères, consultez un professionnel de la santé.",
+            'de': "Bei Kopfschmerzen ruhen Sie sich in einem ruhigen, dunklen Raum aus und bleiben Sie hydratisiert. Wenn Kopfschmerzen anhalten oder schwerwiegend sind, konsultieren Sie einen Gesundheitsexperten."
+        }
+    elif any(word in user_message_lower for word in ['fever', 'temperature', 'hot']):
+        responses = {
+            'en': "For fever, rest and drink plenty of fluids. Monitor your temperature regularly. If fever is high (over 103°F/39.4°C) or persists, seek medical attention immediately.",
+            'es': "Para la fiebre, descanse y beba muchos líquidos. Controle su temperatura regularmente. Si la fiebre es alta (más de 39.4°C) o persiste, busque atención médica inmediatamente.",
+            'fr': "Pour la fièvre, reposez-vous et buvez beaucoup de liquides. Surveillez votre température régulièrement. Si la fièvre est élevée (plus de 39,4°C) ou persiste, consultez immédiatement un médecin.",
+            'de': "Bei Fieber ruhen Sie sich aus und trinken Sie viel Flüssigkeit. Überwachen Sie Ihre Temperatur regelmäßig. Wenn das Fieber hoch ist (über 39,4°C) oder anhält, suchen Sie sofort einen Arzt auf."
+        }
+    elif any(word in user_message_lower for word in ['medication', 'medicine', 'pills']):
+        responses = {
+            'en': "It's important to take medications as prescribed by your doctor. Always follow the dosage instructions and never share medications with others. If you have questions about your medications, consult your pharmacist or doctor.",
+            'es': "Es importante tomar los medicamentos según lo prescrito por su médico. Siempre siga las instrucciones de dosificación y nunca comparta medicamentos con otros. Si tiene preguntas sobre sus medicamentos, consulte a su farmacéutico o médico.",
+            'fr': "Il est important de prendre les médicaments selon les prescriptions de votre médecin. Suivez toujours les instructions de dosage et ne partagez jamais de médicaments avec d'autres. Si vous avez des questions sur vos médicaments, consultez votre pharmacien ou médecin.",
+            'de': "Es ist wichtig, Medikamente nach Anweisung Ihres Arztes einzunehmen. Befolgen Sie immer die Dosierungsanweisungen und teilen Sie niemals Medikamente mit anderen. Wenn Sie Fragen zu Ihren Medikamenten haben, wenden Sie sich an Ihren Apotheker oder Arzt."
+        }
+    else:
+        responses = {
+            'en': "Thank you for your question. For personalized medical advice, I recommend consulting with a healthcare professional. This is a demo response - for full AI-powered responses, a Perplexity API key is needed.",
+            'es': "Gracias por su pregunta. Para consejos médicos personalizados, recomiendo consultar con un profesional de la salud. Esta es una respuesta de demostración - para respuestas completas impulsadas por IA, se necesita una clave API de Perplexity.",
+            'fr': "Merci pour votre question. Pour des conseils médicaux personnalisés, je recommande de consulter un professionnel de la santé. Ceci est une réponse de démonstration - pour des réponses complètes alimentées par l'IA, une clé API Perplexity est nécessaire.",
+            'de': "Vielen Dank für Ihre Frage. Für personalisierte medizinische Beratung empfehle ich, sich an einen Gesundheitsexperten zu wenden. Dies ist eine Demo-Antwort - für vollständige KI-gestützte Antworten ist ein Perplexity API-Schlüssel erforderlich."
+        }
+    
+    return jsonify({'message': responses.get(language, responses['en'])})
 
 @app.route('/api/welcome/<language>')
 def get_welcome(language):
